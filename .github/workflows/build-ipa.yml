@@ -1,0 +1,53 @@
+name: Build Bluetooth IPAs
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-15
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - project: "iOS BLE/iOS BLE.xcodeproj"
+            target: "iOS BLE"
+            name: "iOS-BLE"
+          - project: "iOS-BLE-Send/iOS-BLE-Send.xcodeproj"
+            target: "iOS-BLE-Send"
+            name: "iOS-BLE-Send"
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Inspect project
+        run: |
+          xcodebuild -version
+          xcodebuild -list -project "${{ matrix.project }}"
+
+      - name: Build app
+        run: |
+          xcodebuild \
+            -project "${{ matrix.project }}" \
+            -target "${{ matrix.target }}" \
+            -configuration Release \
+            -sdk iphoneos \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            IPHONEOS_DEPLOYMENT_TARGET=15.0 \
+            CONFIGURATION_BUILD_DIR="$PWD/build" \
+            build
+
+      - name: Package IPA
+        run: |
+          mkdir -p Payload
+          APP=$(find build -maxdepth 1 -name '*.app' -type d -print -quit)
+          test -n "$APP"
+          cp -R "$APP" Payload/
+          zip -qry "${{ matrix.name }}.ipa" Payload
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.name }}
+          path: "*.ipa"
