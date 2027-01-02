@@ -21,6 +21,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Clean up missing framework references
+        run: |
+          project="${{ matrix.project }}"
+          if [[ "${{ matrix.target }}" == "iOS BLE" ]]; then
+            sed -i '' '/Charts[.]framework in Frameworks/d; /Charts[.]framework in Embed Frameworks/d' "$project/project.pbxproj"
+          else
+            pod deintegrate "$project"
+          fi
+
       - name: Inspect project
         run: |
           xcodebuild -version
